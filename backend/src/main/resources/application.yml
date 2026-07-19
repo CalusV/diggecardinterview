@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: support-api
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
+  storage:
+    csv-path: ${CSV_PATH:../data/support-tickets.csv}
