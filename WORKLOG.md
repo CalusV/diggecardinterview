@@ -1,62 +1,74 @@
 # Arbeidslogg
 
-1. **AI-verktøy og kontekst**
-   Jeg brukte Codex som AI-assistent for spesifikasjon, kodegenerering,
-   kvalitetssikring og dokumentasjon. Assistenten fikk ticket-beskrivelsen,
-   teknologivalgene Next.js og Java Spring Boot, samt føringer om lokal kjøring
-   og et datalagringslag som senere kan byttes til PostgreSQL.
+**Tidsbruk:** 19. juli, kl. 19:18–20:41 (ca. 83 minutter, innenfor
+to-timersrammen).
 
-2. **Spesifikasjon før implementasjon**
-   Før kode ble opprettet, brukte jeg AI til å strukturere behovet i formål,
-   funksjonelle krav, akseptansekriterier, datamodell, API-kontrakt,
-   validering, testkrav og avgrensninger. Jeg gjorde eksplisitte valg om at
-   backend eier ID, tidspunkt og startstatus, og at API-et bruker stabile
-   engelske enum-verdier med norske visningstekster i UI.
+**AI-verktøy:** OpenAI Codex desktop, med GPT-5. Jeg skrev ikke kode manuelt;
+Codex genererte kode og dokumentasjon på grunnlag av mine instruksjoner.
+Min rolle var å gi kontekst, ta arkitektur- og prioriteringsvalg, utfordre
+antakelser, verifisere resultatet og godkjenne eller korrigere neste steg.
 
-3. **Arkitekturvalg**
-   Jeg valgte en enkel lagdelt backend: REST-controller, applikasjonstjeneste,
-   domene og repository-grensesnitt. CSV er én repository-implementasjon. Det
-   gjør at en senere PostgreSQL-implementasjon kan byttes inn uten endringer i
-   controller eller forretningslogikk.
+1. **19:18 – Oppstart og avgrensning**
+   Startet caset i Codex med ticket-beskrivelsen. Jeg avgrenset løsningen til
+   Next.js, Java Spring Boot, lokal kjøring og en lagringsabstraksjon som kan
+   bytte fra CSV til PostgreSQL senere.
 
-4. **AI-generert grunnstruktur**
-   AI genererte grunnskjelettet for Spring Boot og Next.js, inkludert DTO-er,
-   API-klient, CORS-konfigurasjon, validering, standardiserte feilresponser og
-   brukergrensesnitt for opprettelse, oversikt og statusendring. Jeg brukte en
-   eksplisitt API-kontrakt som felles referanse mellom frontend og backend.
+2. **19:25 – AI-generert spesifikasjon**
+   Ba Codex strukturere behovet i formål, funksjonelle krav,
+   akseptansekriterier, datamodell, API-kontrakt, validering, testkrav og
+   avgrensninger. Jeg besluttet at backend eier ID, tidspunkt og startstatus,
+   og at API-et bruker stabile engelske enum-verdier med norske tekster i UI.
 
-5. **Kvalitetssikring og korrigeringer**
-   Jeg kontrollerte at CSV-lagring ikke lekket inn i API- eller tjenestelaget,
-   og at CSV-håndteringen støtter komma, anførselstegn og linjeskift. Under
-   testing oppdaget jeg at samme CSV-format ble brukt for lesing og skriving,
-   slik at headeren ikke ble skrevet. Dette ble rettet ved å skille lese- og
-   skriveformatet.
+3. **19:29–19:41 – Skjelett, kontrakt og første manuelle kontroll**
+   Codex genererte frontend-/backend-skjelett, REST-kontrakt, validering,
+   feilformat og grunnleggende UI. Codex sitt isolerte miljø fikk ikke kjørt
+   npm, så jeg verifiserte dette i min vanlige PowerShell og bekreftet at npm
+   fungerte. Deretter testet jeg frontend manuelt: opprettelse og
+   statusendring fungerte.
 
-6. **Oppstartsfeil og læring**
-   Spring Boot klarte først ikke å velge korrekt konstruktør i
-   `SupportTicketService` og senere i `CsvSupportTicketRepository`, fordi
-   testvennlige ekstrakonstruktører gjorde avhengighetsvalget tvetydig. Jeg
-   markerte produksjonskonstruktørene eksplisitt for dependency injection og la
-   til en Spring-konteksttest, slik at tilsvarende feil fanges automatisk.
+4. **19:44 – Avhengigheter og sikkerhet**
+   `npm audit` viste kritiske funn. Jeg ba Codex oppgradere eksplisitt til
+   kompatible Next.js- og ESLint-versjoner, fremfor å bruke en ukontrollert
+   `npm audit fix --force`. To moderate transitive PostCSS-funn gjenstår;
+   audit-verktøyet tilbød ingen trygg oppgradering, og jeg prioriterte derfor
+   dokumentasjon fremfor en risikabel versjonsendring i et demoprosjekt.
 
-7. **Testing**
-   Jeg verifiserte opprettelse med servergenerert metadata, CSV-persistens på
-   tvers av repository-instanser, statusoppdatering og oppstart av hele
-   Spring-konteksten. I tillegg ble den komplette flyten kontrollert manuelt:
-   opprett henvendelse, endre status, restart backend/Compose-stack og bekreft
-   at data fortsatt finnes.
+5. **19:48–19:55 – Persistens, feilretting og tester**
+   Jeg prioriterte CSV-persistens fordi in-memory-lagring ikke oppfylte caset.
+   Codex erstattet repository-implementasjonen med CSV, med korrekt håndtering
+   av komma, anførselstegn og linjeskift. Testene avdekket en CSV-header-feil,
+   som ble rettet. To Spring dependency-injection-feil ble også avdekket ved
+   oppstart; Codex korrigerte dem, og jeg ba om en Spring-konteksttest for å
+   fange samme klasse feil automatisk.
 
-8. **Lokal levering og Docker**
-   Etter at den manuelle oppstarten fungerte, la jeg til Docker Compose med
-   separate containere for frontend og backend. CSV-data monteres fra
-   `./data` på vertsmaskinen. Oppsettet er bygget og testet lokalt med
-   `docker compose up --build`, og gir en reproduserbar demonstrasjon på en
-   annen maskin.
+6. **20:03 – Reproduserbar lokal levering**
+   Jeg besluttet å bruke Docker Compose, etter å ha vurdert at det ville gjøre
+   demonstrasjonen mer forutsigbar på en annen maskin. Codex opprettet separate
+   Dockerfiler for frontend og backend, med CSV-data montert utenfor
+   containerne slik at data beholdes ved restart.
 
-9. **Prioriteringer videre**
-   Med mer tid ville jeg implementert PostgreSQL bak repository-grensesnittet,
-   lagt til REST-integrasjonstester og e2e-tester, samt innlogging,
-   autorisasjon, bedre observability og CI. To moderate transitive
-   PostCSS-funn fra `npm audit` er dokumentert; audit-verktøyet tilbyr ikke en
-   trygg automatisk oppgradering, så jeg har bevisst ikke brukt
-   `npm audit fix --force`.
+7. **20:03–20:32 – Docker, UI og ende-til-ende-kontroll**
+   Codex bygget og testet Compose-stacken. Jeg stoppet manuelt kjørende
+   tjenester da de opptok standardportene, og verifiserte deretter at
+   containerne startet og svarte på port 3000 og 8080. Jeg ba også om en
+   visuell forbedring av UI-et: mer strukturert skjema, responsiv tabell,
+   statusbrikker og tydeligere saksoversikt.
+
+8. **20:32 – Dokumentasjon og kildekode**
+   Codex laget README, API-kontrakt, spesifikasjon og denne arbeidsloggen. Jeg
+   kvalitetssikret at README har Docker som anbefalt oppstart og manuell
+   Java/Node-oppstart som reserve. Jeg opprettet en initial Git-commit og
+   publiserte prosjektet til GitHub.
+
+9. **20:38–20:41 – Test på demo-PC og avslutning**
+   På demo-PCen hentet jeg prosjektet og kjørte `docker compose up --build`.
+   Jeg verifiserte frontend på `localhost:3000`, opprettelse av henvendelse,
+   statusendring og at CSV-data beholdes etter restart. Løsningen vurderes som
+   klar for intervjuet.
+
+## Bevisste avgrensninger og neste steg
+
+Løsningen er for lokal demo og én instans. Med mer tid ville jeg lagt til en
+PostgreSQL-implementasjon bak samme repository-grensesnitt,
+REST-integrasjonstester, e2e-tester, autentisering/autorisasjon,
+observability og CI.
